@@ -12,7 +12,7 @@
        fullscreen module means there are no regions to balance.
      - clock / MMM-OneCallWeather / MMM-Traffic /
        MMM-MonthlyCalendar rules -- all four modules removed.
-     - MMM-Wallpaper rules -- module removed, see CLAUDE.md.
+     - MMM-Wallpaper rules -- module optional, see SETUP.md > Photos.
      - the fill-the-vertical-space block. That existed to stretch
        MMM-MonthlyCalendar's table; the board is grid-based and
        fills by construction.

@@ -66,10 +66,12 @@ module.exports = NodeHelper.create({
       calendarId: c.calendarId,
       gcalKeyFile: c.gcalKeyFile,
       kimiKeyFile: c.kimiKeyFile,
+      kimiEnvFile: c.kimiEnvFile,
       kimiBaseUrl: c.kimiBaseUrl,
       kimiModel: c.kimiModel,
       people: c.people,
       defaultPerson: c.defaultPerson,
+      timeZone: c.timeZone,
       dryRun: !!c.dryRun,
       logTranscripts: !!c.logTranscripts
     };

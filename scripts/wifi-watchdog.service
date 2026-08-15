@@ -1,6 +1,6 @@
 [Unit]
 Description=Kitchen board WiFi watchdog (log + escalating recovery)
-Documentation=https://github.com/ -- see scripts/wifi-watchdog.sh and CLAUDE.md
+Documentation=https://github.com/devpyle/family-taxi
 # Do not fight NetworkManager while it is still bringing things up at boot.
 After=NetworkManager.service
 Wants=NetworkManager.service

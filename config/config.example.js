@@ -15,13 +15,8 @@ let config = {
   units: "imperial",
 
   modules: [
-    {
-      module: "MMM-Remote-Control",
-      config: {
-        showModuleApiMenu: false,
-        customMenu: "custom_menu.json"
-      }
-    },
+    // If you use MMM-Remote-Control (installed separately) for switching
+    // pages or restarting from your phone, its block goes here.
 
     {
       module: "calendar",
@@ -50,9 +45,9 @@ let config = {
         ],
         // NOTE on customEvents: the `symbol` half is live, the `color` half is
         // not. This module has no `position` -- it runs headless purely to
-        // broadcast to MMM-MonthlyCalendar. Symbols survive that trip
+        // broadcast to MMM-KitchenBoard. Symbols survive that trip
         // (symbolsForEvent runs during broadcastEvents), but colours are
-        // applied in getDom(), which never runs, and MMM-MonthlyCalendar
+        // applied in getDom(), which never runs, and MMM-KitchenBoard
         // colours each event by its CALENDAR colour. So to change a colour,
         // edit `calendars` below; keyword colour rules here do nothing until
         // this module is given a position and rendered as a list.
@@ -77,8 +72,8 @@ let config = {
           // Only the green + yellow days off the school's paper calendar are
           // wanted (green = Teacher Planning Day, yellow = Holiday) -- i.e.
           // the days there is no school. Everything else is dropped:
-          // dismissals, Ex/Mini Ex/Flex days, exams, grading periods,
-          // PSAT/ACT, Open House, lottery, Phoenix Fest, graduation.
+          // dismissals, exams, grading periods, test dates, open houses,
+          // dances, spirit events, graduation.
           //
           // Colour is one-per-school, NOT one-per-legend-swatch -- the "Slate
           // & Citrus" palette: periwinkle #82aaff for Riley here, orange
@@ -178,6 +173,7 @@ let config = {
         gcalKeyFile: "/home/pi/.config/magic-mirror-gcal.json",
         kimiKeyFile: "/home/pi/.config/magic-mirror-kimi.key",
         kimiModel: "k3",
+        // timeZone: "America/Chicago",  // IANA name; omit to use the Pi's system zone
         // `name` must match the enum the parser is given. Everything else is
         // context for working out WHO an unnamed event belongs to -- they all
         // land on the same family calendar either way, so this only decides

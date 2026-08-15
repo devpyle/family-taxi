@@ -8,6 +8,9 @@ HOST="${MIRROR_HOST:-mirror}"
 # Relative to the remote login dir -- rsync does not expand $HOME remotely.
 DEST="MagicMirror"
 
+[[ -f "$REPO/config/config.js" ]] \
+  || { echo "no config/config.js yet -- copy config/config.example.js and fill it in" >&2; exit 1; }
+
 # Fail before touching the Pi if the config isn't valid JS.
 node -e 'require(process.argv[1])' "$REPO/config/config.js" \
   || { echo "config/config.js does not parse -- refusing to deploy" >&2; exit 1; }

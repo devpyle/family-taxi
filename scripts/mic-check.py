@@ -23,7 +23,8 @@ print(f"Say \"hey calendar, add sam dentist thursday at 2pm\" a few times.")
 print(f"Recording {SECS}s... go.\n")
 
 p = subprocess.Popen(
-    ["arecord", "-D", "plughw:2,0", "-f", "S16_LE", "-r", str(vl.RATE),
+    ["arecord", "-D", os.environ.get("MIC_DEVICE", "plughw:2,0"),
+     "-f", "S16_LE", "-r", str(vl.RATE),
      "-c", "1", "-t", "raw", "-q"], stdout=subprocess.PIPE)
 
 frames, run, best_run, trips, peak = 0, 0, 0, 0, 0.0

@@ -16,8 +16,9 @@ Test modes (no microphone needed):
     --file utterance.wav                            STT + everything downstream
     --dry-run                                       never touch the real calendar
 
-Every measurement baked into the defaults below came from a spike on this exact
-Pi; see CLAUDE.md -> "Voice input" before changing them.
+Every measurement baked into the defaults below came from testing on a real
+Pi 5 with a USB mic; the comments on each constant say what was measured and
+what broke at other values -- read them before tuning.
 """
 
 from __future__ import annotations
@@ -64,7 +65,24 @@ MAX_UTTERANCE_S = 12
 # conversation is unlikely to wander in and be parsed as a command.
 COMMAND_WINDOW_S = 10.0
 
-TZ = "America/New_York"   # project rule: never UTC. See CLAUDE.md.
+def _system_tz() -> str:
+    # The Google API needs an IANA zone name. /etc/timezone is present on
+    # Raspberry Pi OS / Debian; fall back to the TZ env var, then UTC.
+    try:
+        with open("/etc/timezone", encoding="ascii") as fh:
+            tz = fh.read().strip()
+            if tz:
+                return tz
+    except OSError:
+        pass
+    return os.environ.get("TZ") or "UTC"
+
+
+# Every timed write carries an explicit timeZone -- Google honours this field
+# over the calendar's own setting, so a mis-set calendar cannot silently shift
+# a 2pm event to 10am. The `timeZone` config key overrides; the default is the
+# system zone, which is also what the prompt's "right now it is ..." uses.
+TZ = _system_tz()
 
 YES = {"yes", "yeah", "yep", "yup", "correct", "confirm", "confirmed",
        "do it", "sure", "ok", "okay", "right", "save it", "add it"}
@@ -103,11 +121,15 @@ def load_config(path: str | None) -> dict:
         "kimiModel": "k3",
         "people": [],              # [{name, aliases:[], school}]
         "defaultPerson": "family",
+        "timeZone": "",            # IANA name; empty = the system zone
         "dryRun": False,
     }
     if path:
         with open(path, encoding="utf-8") as fh:
             cfg.update(json.load(fh))
+    if cfg.get("timeZone"):
+        global TZ
+        TZ = cfg["timeZone"]
     return cfg
 
 

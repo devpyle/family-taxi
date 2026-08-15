@@ -106,6 +106,7 @@ fi
 if (( WITH_PHOTOS )); then
   say "photos (MMM-Wallpaper)"
   command -v git >/dev/null || die "git is required for --with-photos"
+  command -v npm >/dev/null || die "npm is required for --with-photos (it ships with node)"
   if [[ -d "$MM_DIR/modules/MMM-Wallpaper" ]]; then
     echo "   MMM-Wallpaper already installed -- leaving it alone."
   else
