@@ -12,7 +12,7 @@ let config = {
   locale: "en-US",
   logLevel: ["INFO", "LOG", "WARN", "ERROR"],
   timeFormat: 12,
-  units: "imperial",
+  units: "imperial",   // or "metric" -- also change it in MMM-KitchenBoard below
 
   modules: [
     // If you use MMM-Remote-Control (installed separately) for switching
@@ -26,13 +26,19 @@ let config = {
         broadcastEvents: true,
         broadcastPastEvents: true,
         maximumEntries: 1000,
+        // These keyword -> icon rules are EXAMPLES tuned to one family's
+        // feeds -- edit them to match the vocabulary YOUR calendars actually
+        // use (a school might say "Staff Day" or "Studiedag" instead of
+        // "Teacher Planning"; a religious school's feed has different fixture
+        // events than a secular one's; no kids means you may want none of
+        // these). Symbols are Font Awesome names.
         customEvents: [
           // Must stay ABOVE the "No School" rule. symbolsForEvent() breaks on
           // FIRST match (the colour loop is last-match-wins -- opposite), so
           // without this "Teacher Planning Day - No School" is claimed by the
           // rule below and renders with a ban icon instead of a chalkboard.
-          // Anchored, so it cannot touch St. Anne's "No School - Teacher
-          // Workday" or "Teacher Appreciation Week". Symbol only, no colour.
+          // Anchored, so it cannot touch a "No School - Teacher Workday" or
+          // "Teacher Appreciation Week" title. Symbol only, no colour.
           { keyword: "^Teacher Planning", symbol: "chalkboard-teacher" },
           { keyword: "No School", symbol: "ban", color: "#e06666" },
           { keyword: "Early Release", symbol: "clock", color: "#f6b26b" },
@@ -40,8 +46,8 @@ let config = {
           { keyword: "Last Day", symbol: "star", color: "#6aa84f" },
           { keyword: "Report Cards", symbol: "file-alt", color: "#bbbbbb" },
           { keyword: "Trimester", symbol: "flag-checkered", color: "#bbbbbb" },
-          { keyword: "Mass", symbol: "church", color: "#b4a7d6" },
-          { keyword: "Crowning", symbol: "church", color: "#b4a7d6" }
+          // e.g. a parochial school's recurring fixtures:
+          { keyword: "Mass", symbol: "church", color: "#b4a7d6" }
         ],
         // NOTE on customEvents: the `symbol` half is live, the `color` half is
         // not. This module has no `position` -- it runs headless purely to
@@ -130,7 +136,7 @@ let config = {
         lat: "40.7128",
         lon: "-74.0060",
         owmKey: "YOUR_OPENWEATHERMAP_KEY",
-        units: "imperial",
+        units: "imperial",       // or "metric"
         mapbox: {
           token: "pk.YOUR_MAPBOX_TOKEN",
           origin: "-74.0060,40.7128",
@@ -145,6 +151,11 @@ let config = {
           { calendar: "St. Anne's", name: "Sam", school: "St. Anne's School", grade: "kindergarten" }
         ],
         familyCalendar: "Family",
+        // Regexes matched against school-calendar titles so the board knows
+        // which events mean "no school" and "first day of school". Override
+        // them if your school's feed (or language) words these differently:
+        // noSchoolPattern: "no school|teacher planning|teacher workday|holiday|break",
+        // firstDayPattern: "first day",
         // 4 weeks rather than 5, so a week row has room to grow.
         weeks: 4,
         // Week rows are sized by demand, and the grid's ~25-row capacity is what
@@ -165,7 +176,7 @@ let config = {
       position: "fullscreen_above",
       config: {
         pythonBin: "/home/pi/whisper-venv/bin/python",
-        micDevice: "plughw:2,0",
+        micDevice: "plughw:2,0", // YOUR mic's card differs: find it with `arecord -l`
         whisperModel: "tiny.en",
         wakePhrase: "hey calendar",
         confirmSeconds: 25,

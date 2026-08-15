@@ -1,14 +1,22 @@
 # family-taxi
 
-A family kitchen dashboard for [MagicMirror²](https://magicmirror.builders/) on a
-Raspberry Pi 5 — a month of school and family calendar at a glance, weather, the
-school-run commute, and a **local-first voice assistant** that adds calendar
-events when you say *"hey calendar, add Sam's dentist Thursday at 2pm."*
+A family dashboard built on [MagicMirror²](https://magicmirror.builders/) for a
+Raspberry Pi — a month of household calendar at a glance, weather, a commute
+pane, and a **local-first voice assistant** that adds calendar events when you
+say *"hey calendar, add Sam's dentist Thursday at 2pm."*
 
 Built for a real kitchen: an ordinary 1080p monitor read from several feet away
 by people carrying groceries, on household WiFi that sometimes drops, and with
-small kids whose conversations should never leave the room. Those constraints
-shaped everything, and the code comments record what broke and why.
+conversations in the room that should never leave it. Those constraints shaped
+everything, and the code comments record what broke and why.
+
+**Every pane fits itself to *your* family.** Kids in school get a per-kid
+"In school / Off today · back Tue" band; configure no school-age people and
+the band simply isn't there. No commute worth showing? Delete the mapbox
+block and the pane disappears. The voice roster takes any household shape —
+teens, a kindergartner, a preschooler, a baby, adults only — and the parsing
+LLM is fully pluggable (local Ollama by default, or any OpenAI-/Anthropic-
+compatible API).
 
 ## What's here
 
@@ -148,6 +156,18 @@ because it holds calendar secrets, API keys, and your home coordinates.
 Covers the offline cache (round-trip, partial-broadcast survival, atomic
 writes, corrupt-file tolerance) and the watchdog escalation ladder — no Pi,
 no network, no browser, no microphone needed.
+
+## Built on
+
+This project is based on **[MagicMirror²](https://magicmirror.builders/)**
+([MagicMirrorOrg/MagicMirror](https://github.com/MagicMirrorOrg/MagicMirror),
+MIT) — the modules here are MagicMirror² modules, the calendar fetching uses
+its stock `calendar` module, and none of this runs without it. Other projects
+doing heavy lifting: [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
+for on-device speech recognition, [Ollama](https://ollama.com) as the default
+local LLM runtime, [pm2](https://pm2.keymetrics.io/) for survive-anything
+process management, and optionally
+[MMM-Wallpaper](https://github.com/kolbyjack/MMM-Wallpaper) for photos.
 
 ## License
 

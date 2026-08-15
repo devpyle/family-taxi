@@ -631,7 +631,9 @@ Module.register("MMM-KitchenBoard", {
     const stale = this.buildStaleBar();
     if (stale) deck.appendChild(stale);
     deck.appendChild(this.buildToday());
-    deck.appendChild(this.buildSchool());
+    // No school-age people configured -> no band at all, rather than an
+    // empty labelled strip. The month grid gets the height instead.
+    if (this.config.people.length) deck.appendChild(this.buildSchool());
     deck.appendChild(this.buildMonth());
     return deck;
   },
