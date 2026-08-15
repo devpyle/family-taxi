@@ -10,6 +10,15 @@ by people carrying groceries, on household WiFi that sometimes drops, and with
 conversations in the room that should never leave it. Those constraints shaped
 everything, and the code comments record what broke and why.
 
+![The board: month grid sized by demand, today band, weather rail, per-kid school status, live commute](docs/board.png)
+
+The whole screen is **one designed surface, not a collage of widgets** — a
+single fullscreen module owns the layout, so the calendar, weather, school
+band and commute negotiate for space instead of overlapping, the type scales
+with the panel, and everything stays legible from across a room. (The
+screenshots are the real modules rendering mock data — regenerate them
+anytime with `test/screenshot-harness.html`, no Pi needed.)
+
 **Every pane fits itself to *your* family.** Kids in school get a per-kid
 "In school / Off today · back Tue" band; configure no school-age people and
 the band simply isn't there. No commute worth showing? Delete the mapbox
@@ -65,6 +74,8 @@ unless you addressed the board**:
 energy gate (0.3% CPU) -> faster-whisper tiny.en (local) -> LLM parse ->
 on-screen confirm card -> spoken "yes" -> Google Calendar write
 ```
+
+![The confirm card: what you approve is the exact request that gets written](docs/voice-card.png)
 
 - STT is fully local (faster-whisper `tiny.en`, ~0.9s per utterance on a
   Pi 5). Only the post-wake command *text* goes to the parsing LLM.

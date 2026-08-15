@@ -1,0 +1,162 @@
+<!doctype html>
+<!--
+  Renders the REAL modules (same JS, same CSS the Pi runs) with mock,
+  pseudonymous data -- for the README screenshots and for eyeballing layout
+  changes without a Pi. No network, no MagicMirror install needed:
+
+      open test/screenshot-harness.html            the board
+      open test/screenshot-harness.html?voice=1    board + voice confirm card
+
+  Mock dates are generated relative to "now" so the board always looks
+  current. 1920x1080 is the reference viewport.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<title>family-taxi harness</title>
+<link rel="stylesheet" href="../modules/MMM-KitchenBoard/MMM-KitchenBoard.css">
+<link rel="stylesheet" href="../modules/MMM-VoiceCalendar/MMM-VoiceCalendar.css">
+<link rel="stylesheet" href="../config/custom.css">
+<style>
+  html, body { margin: 0; padding: 0; background: #000; width: 100%; height: 100%; overflow: hidden; }
+  .region { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<div class="region"><div id="board" class="module MMM-KitchenBoard"><div class="module-content"></div></div></div>
+<div class="region"><div id="voice" class="module MMM-VoiceCalendar"><div class="module-content"></div></div></div>
+
+<script>
+  // Minimal MagicMirror shim: capture each Module.register()ed object.
+  const registered = {};
+  window.Module = { register: (name, obj) => { registered[name] = obj; } };
+  window.Log = { log(){}, warn(){}, error(){} };
+</script>
+<script src="../modules/MMM-KitchenBoard/MMM-KitchenBoard.js"></script>
+<script src="../modules/MMM-VoiceCalendar/MMM-VoiceCalendar.js"></script>
+<script>
+(function () {
+  const DAY = 86400000, HOUR = 3600000, MIN = 60000;
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const at = (dayOffset, h, m) => midnight + dayOffset * DAY + h * HOUR + (m || 0) * MIN;
+
+  // Event shape = the six fields the stock calendar module broadcasts and the
+  // board reads: title, startDate, endDate, fullDayEvent, calendarName, color.
+  const FAMILY = "#c3e04f", RIVERSIDE = "#82aaff", STANNES = "#ff9e64";
+  const ev = (cal, color, title, start, end, allDay) =>
+    ({ title, startDate: start, endDate: end || start + HOUR,
+       fullDayEvent: !!allDay, calendarName: cal, color });
+  const fam = (t, s, e, a) => ev("Family", FAMILY, t, s, e, a);
+  const rvs = (t, s, e, a) => ev("Riverside Charter", RIVERSIDE, t, s, e, a);
+  const sta = (t, s, e, a) => ev("St. Anne's", STANNES, t, s, e, a);
+
+  const events = [
+    // NOTE: the school calendars (rvs/sta) carry CLOSURE days only -- that is
+    // the design: their feeds are pre-filtered to days off, and the grid
+    // renders them as "<kid> · no school" chips. Everything else is Family.
+    // Earlier this week, so the current grid row isn't barren.
+    fam("Sam — Soccer practice", at(-4, 17, 0)),
+    fam("Jordan — PT", at(-3, 15, 30)),
+    fam("Pizza night", at(-2, 18, 0)),
+    // Today: a busy-but-real day so the Today band earns its keep.
+    fam("Sam — Dentist", at(0, 9, 30)),
+    fam("Wren — 9-month checkup", at(0, 11, 0)),
+    fam("Theo — Swim lesson", at(0, 16, 0)),
+    fam("Riley — Orchestra rehearsal", at(0, 17, 30), at(0, 19, 0)),
+    fam("Family dinner at Grandma's", at(0, 18, 30)),
+    fam("School picture day (Sam)", at(0, 0, 0), at(1, 0, 0), true),
+    // The rest of the month.
+    fam("Riley — Driving lesson", at(1, 16, 0)),
+    fam("Jordan — PT", at(2, 15, 30)),
+    fam("Sam — Soccer practice", at(2, 17, 0)),
+    fam("Theo — Preschool open house", at(3, 10, 0)),
+    fam("Date night", at(4, 19, 0)),
+    rvs("No School - Teacher Planning Day", at(4, 0, 0), at(5, 0, 0), true),
+    fam("Sam — Birthday party (Ella)", at(5, 14, 0)),
+    fam("Camping trip", at(6, 0, 0), at(8, 0, 0), true),
+    fam("Sam — Soccer practice", at(9, 17, 0)),
+    fam("Riley — College visit", at(10, 9, 0)),
+    fam("Wren — Vaccines", at(11, 10, 30)),
+    fam("Book club (Jordan)", at(11, 19, 0)),
+    fam("Sam — Soccer GAME", at(13, 9, 0)),
+    fam("Neighborhood block party", at(13, 16, 0)),
+    fam("Riley — Orchestra concert", at(15, 19, 0)),
+    fam("Sam — Soccer practice", at(16, 17, 0)),
+    fam("Alex — Work trip", at(17, 0, 0), at(19, 0, 0), true),
+    fam("Theo — Swim lesson", at(18, 16, 0)),
+    sta("No School - Teacher Workday", at(21, 0, 0), at(22, 0, 0), true),
+    fam("Grandma & Grandpa visiting", at(21, 0, 0), at(23, 0, 0), true),
+    fam("Sam — Soccer practice", at(23, 17, 0)),
+    fam("Riley — SAT prep", at(24, 10, 0)),
+    fam("Wren — Daycare tour", at(25, 9, 30))
+  ];
+
+  const nowS = Math.floor(Date.now() / 1000);
+  const hourly = Array.from({ length: 14 }, (_, i) => ({
+    dt: nowS + i * 3600,
+    temp: 71 + 7 * Math.sin((i - 2) / 3.5),
+    pop: i >= 8 ? Math.min(0.7, (i - 7) * 0.15) : 0
+  }));
+  const daily = Array.from({ length: 6 }, (_, i) => ({
+    dt: nowS + i * 86400,
+    temp: { min: 63 + (i % 3), max: 78 - (i % 4) },
+    weather: [{ icon: ["01d", "02d", "10d", "03d", "01d", "02d"][i] }],
+    rain: i === 2 ? 4.1 : 0,
+    pop: i === 2 ? 0.65 : 0.1
+  }));
+  const weather = {
+    current: { temp: 74, feels_like: 76, wind_speed: 6,
+               weather: [{ icon: "02d", description: "few clouds" }] },
+    hourly, daily
+  };
+
+  // ---- mount the board ----
+  const board = registered["MMM-KitchenBoard"];
+  board.config = Object.assign({}, board.defaults, {
+    units: "imperial",
+    weeks: 4,
+    maxPerCell: 10,
+    familyCalendar: "Family",
+    people: [
+      { calendar: "Riverside Charter", name: "Riley", school: "Riverside Charter", grade: "10th grade" },
+      { calendar: "St. Anne's", name: "Sam", school: "St. Anne's School", grade: "kindergarten" }
+    ]
+  });
+  const mount = document.querySelector("#board .module-content");
+  board.sendSocketNotification = () => {};
+  board.updateDom = function () {
+    mount.replaceChildren(this.getDom());
+  };
+  board.start();
+  board.socketNotificationReceived("KB_WEATHER", weather);
+  board.socketNotificationReceived("KB_COMMUTE",
+    { label: "Riverside Charter", minutes: 14, typical: 12, via: "Main St · Oak Ave" });
+  board.notificationReceived("CALENDAR_EVENTS", events);
+
+  // ---- optionally, the voice confirm card on top ----
+  if (new URLSearchParams(location.search).has("voice")) {
+    const voice = registered["MMM-VoiceCalendar"];
+    voice.config = Object.assign({}, voice.defaults);
+    const vmount = document.querySelector("#voice .module-content");
+    voice.sendSocketNotification = () => {};
+    voice.updateDom = function () { vmount.replaceChildren(this.getDom()); };
+    const start = new Date(midnight + DAY + 15 * HOUR);
+    const end = new Date(midnight + DAY + 15.5 * HOUR);
+    voice.socketNotificationReceived("VOICE_EVENT", {
+      type: "pending",
+      expires_in: 25,
+      body: {
+        summary: "Sam — Dentist",
+        start: { dateTime: start.toISOString(), timeZone: "America/New_York" },
+        end: { dateTime: end.toISOString(), timeZone: "America/New_York" }
+      },
+      event: { title: "Dentist", person: "Sam", ambiguous: false }
+    });
+  } else {
+    document.getElementById("voice").remove();
+  }
+})();
+</script>
+</body>
+</html>
