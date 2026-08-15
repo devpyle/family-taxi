@@ -98,20 +98,32 @@ sandbox you have *proven* is sealed, not one you assume is.
 
 ## Setup
 
-1. Install [MagicMirror²](https://docs.magicmirror.builders/) on a Pi.
-2. `cp config/config.example.js config/config.js` and fill in your feeds,
-   coordinates, and API keys (OpenWeatherMap; Mapbox if you want the commute
-   pane). The example file is heavily commented — the comments are the docs.
-3. Voice (optional): create a Python venv with `faster-whisper`,
-   `google-api-python-client`, and `google-auth`; a Google **service
-   account** with "Make changes to events" on your family calendar (no OAuth
-   dance, no token expiry); and an Anthropic-compatible LLM API key. Point
-   the `MMM-VoiceCalendar` config at all three. Set `dryRun: true` to
-   exercise the whole pipeline without writing real events.
-4. `scripts/deploy.sh` rsyncs config and modules to the Pi and restarts —
-   treat the Pi as a deploy target, never an edit surface.
-5. `scripts/install-wifi-watchdog.sh` installs the watchdog (idempotent;
-   `--uninstall` to remove).
+Install [MagicMirror²](https://docs.magicmirror.builders/) on a Pi, clone this
+repo next to it, then:
+
+```
+./setup.sh                  # board only
+./setup.sh --with-voice     # also build the voice pipeline's Python venv
+./setup.sh --with-watchdog  # also install the WiFi watchdog (needs sudo)
+```
+
+It copies the modules in, creates `config.js` from the example **only if you
+don't have one** (re-running never clobbers your edits), and finishes by
+listing exactly which placeholders are still yours to fill in. The example
+config is heavily commented — the comments are the docs. You'll want an
+OpenWeatherMap key, your calendar feeds, and (optionally) a Mapbox token for
+the commute pane.
+
+Voice needs two credentials on the Pi (`chmod 600`, paths in the config): a
+Google **service account** with "Make changes to events" on your family
+calendar (no OAuth dance, no token expiry), and an Anthropic-compatible LLM
+API key. Set `dryRun: true` to exercise the whole pipeline without writing
+real events — setup tells you which pieces it found and which are missing.
+
+Developing from another machine instead? `scripts/deploy.sh` rsyncs config
+and modules to the Pi and restarts — treat the Pi as a deploy target, never
+an edit surface — and `scripts/install-wifi-watchdog.sh` installs the
+watchdog over ssh (idempotent; `--uninstall` to remove).
 
 Real config never leaves your machine: `config/config.js` is gitignored
 because it holds calendar secrets, API keys, and your home coordinates.
