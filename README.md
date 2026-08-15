@@ -98,8 +98,13 @@ sandbox you have *proven* is sealed, not one you assume is.
 
 ## Setup
 
-Install [MagicMirror²](https://docs.magicmirror.builders/) on a Pi, clone this
-repo next to it, then:
+**Starting from a blank SD card?** [INSTALL.md](INSTALL.md) is the complete
+runbook — OS, Node, MagicMirror², pm2 autostart that survives power cuts,
+then this repo — with a verify step after every command. It's written so you
+can hand it to an AI assistant with ssh access and have it do the whole
+thing.
+
+Already have MagicMirror² running? Clone this repo next to it, then:
 
 ```
 ./setup.sh                  # board only
@@ -118,11 +123,13 @@ subscription and its gotchas, the Mapbox commute pane, family photos
 (iCloud shared albums, local folders, Google Photos — and which sources are
 dead), and the voice credentials.
 
-Voice needs two credentials on the Pi (`chmod 600`, paths in the config): a
-Google **service account** with "Make changes to events" on your family
-calendar (no OAuth dance, no token expiry), and an Anthropic-compatible LLM
-API key. Set `dryRun: true` to exercise the whole pipeline without writing
-real events — setup tells you which pieces it found and which are missing.
+Voice needs a Google **service account** with "Make changes to events" on
+your family calendar (no OAuth dance, no token expiry) and an LLM for
+parsing — **any** LLM: the default config uses a local Ollama (no key, no
+cloud, nothing you say leaves your network), or point it at any OpenAI- or
+Anthropic-compatible API with a key file. Set `dryRun: true` to exercise the
+whole pipeline without writing real events — setup tells you which pieces it
+found and which are missing.
 
 Developing from another machine instead? `scripts/deploy.sh` rsyncs config
 and modules to the Pi and restarts — treat the Pi as a deploy target, never

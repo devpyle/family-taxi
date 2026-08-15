@@ -31,8 +31,9 @@ die () { printf 'setup: %s\n' "$*" >&2; exit 1; }
 # --- prerequisites ---------------------------------------------------------
 
 [[ -d "$MM_DIR/modules" ]] || die "no MagicMirror install at $MM_DIR.
-Install MagicMirror² first (https://docs.magicmirror.builders/), or point
-MM_DIR at it:  MM_DIR=/path/to/MagicMirror ./setup.sh"
+Starting from scratch? INSTALL.md in this repo is the full runbook (OS ->
+MagicMirror -> pm2 -> here). Or point MM_DIR at an existing install:
+MM_DIR=/path/to/MagicMirror ./setup.sh"
 
 command -v node >/dev/null || die "node is required (MagicMirror needs it anyway)"
 
@@ -78,7 +79,7 @@ if (( WITH_VOICE )); then
     echo "   creating venv at $VENV (faster-whisper pulls ~200MB, be patient)"
     python3 -m venv "$VENV"
   fi
-  "$VENV/bin/pip" install -q --upgrade faster-whisper google-api-python-client google-auth anthropic
+  "$VENV/bin/pip" install -q --upgrade faster-whisper google-api-python-client google-auth
   echo "   venv ready: $VENV"
 
   # The listener needs a mic and two credentials; report, don't fail --
@@ -88,15 +89,24 @@ if (( WITH_VOICE )); then
   else
     echo "   mic: NONE DETECTED -- plug in a USB mic before enabling voice"
   fi
-  for f in "$HOME/.config/magic-mirror-gcal.json:Google service-account key" \
-           "$HOME/.config/magic-mirror-kimi.key:LLM API key"; do
-    path="${f%%:*}" label="${f#*:}"
-    if [[ -f "$path" ]]; then
-      echo "   $label: found"
-    else
-      echo "   $label: MISSING -- expected at $path (chmod 600)"
-    fi
-  done
+  if [[ -f "$HOME/.config/magic-mirror-gcal.json" ]]; then
+    echo "   Google service-account key: found"
+  else
+    echo "   Google service-account key: MISSING -- expected at"
+    echo "     ~/.config/magic-mirror-gcal.json (chmod 600), see SETUP.md > Voice"
+  fi
+  # The LLM is whatever the config points at. Local needs no key; report
+  # what we can see either way.
+  if command -v ollama >/dev/null || curl -sf -m 2 http://localhost:11434/api/tags >/dev/null 2>&1; then
+    echo "   LLM: local Ollama detected -- the default config uses it as-is"
+    echo "        (pull the default model with: ollama pull llama3.2)"
+  elif [[ -f "$HOME/.config/magic-mirror-llm.key" ]]; then
+    echo "   LLM: key file found -- set llmBaseUrl/llmModel/llmApi in the config"
+  else
+    echo "   LLM: nothing detected. Either install Ollama (local, no key) or put"
+    echo "        an API key at ~/.config/magic-mirror-llm.key (chmod 600) and"
+    echo "        set llmBaseUrl/llmModel/llmApi -- SETUP.md > Voice has both paths"
+  fi
   echo "   tip: set dryRun: true in the MMM-VoiceCalendar config to test the"
   echo "   whole pipeline without writing real calendar events."
 fi

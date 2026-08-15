@@ -3,7 +3,7 @@
  *
  * Supervises voice_listener.py and bridges its stdout to the frontend.
  *
- * The Python side owns the entire pipeline (mic, whisper, Kimi, Google) because
+ * The Python side owns the entire pipeline (mic, whisper, LLM, Google) because
  * every one of those dependencies already works in the Pi's venv and none has a
  * usable Node equivalent. This file does three things only: spawn it, forward
  * its JSON lines, and restart it if it dies.
@@ -65,10 +65,11 @@ module.exports = NodeHelper.create({
       confirmSeconds: c.confirmSeconds,
       calendarId: c.calendarId,
       gcalKeyFile: c.gcalKeyFile,
-      kimiKeyFile: c.kimiKeyFile,
-      kimiEnvFile: c.kimiEnvFile,
-      kimiBaseUrl: c.kimiBaseUrl,
-      kimiModel: c.kimiModel,
+      llmKeyFile: c.llmKeyFile,
+      llmEnvFile: c.llmEnvFile,
+      llmBaseUrl: c.llmBaseUrl,
+      llmModel: c.llmModel,
+      llmApi: c.llmApi,
       people: c.people,
       defaultPerson: c.defaultPerson,
       timeZone: c.timeZone,
@@ -85,7 +86,7 @@ module.exports = NodeHelper.create({
 
     const script = path.join(__dirname, "voice_listener.py");
     for (const f of [this.config.pythonBin, script, this.config.gcalKeyFile,
-                     this.config.kimiKeyFile]) {
+                     this.config.llmKeyFile]) {
       if (f && !fs.existsSync(f)) {
         const msg = `missing required path: ${f}`;
         Log.error(`[MMM-VoiceCalendar] ${msg}`);

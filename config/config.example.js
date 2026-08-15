@@ -171,8 +171,28 @@ let config = {
         confirmSeconds: 25,
         calendarId: "YOUR_FAMILY_CALENDAR_ID@group.calendar.google.com",
         gcalKeyFile: "/home/pi/.config/magic-mirror-gcal.json",
-        kimiKeyFile: "/home/pi/.config/magic-mirror-kimi.key",
-        kimiModel: "k3",
+        // ---- The parsing LLM: pick ONE of these three shapes -------------
+        // llmApi is the wire format, not the vendor. Local endpoints need no
+        // key; hosted ones take any bearer token (an API key, or a token an
+        // OAuth flow minted) in a chmod-600 file.
+        //
+        // 1. Local (default) -- Ollama on the Pi or another LAN box:
+        llmBaseUrl: "http://localhost:11434/v1",
+        llmModel: "llama3.2",
+        llmApi: "openai",
+        //
+        // 2. Hosted, OpenAI-compatible (OpenAI, Groq, Together, ...):
+        // llmBaseUrl: "https://api.openai.com/v1",
+        // llmModel: "gpt-4o-mini",
+        // llmApi: "openai",
+        // llmKeyFile: "/home/pi/.config/magic-mirror-llm.key",
+        //
+        // 3. Hosted, Anthropic-compatible (note: base WITHOUT /v1):
+        // llmBaseUrl: "https://api.anthropic.com",
+        // llmModel: "claude-haiku-4-5",
+        // llmApi: "anthropic",
+        // llmKeyFile: "/home/pi/.config/magic-mirror-llm.key",
+        // ------------------------------------------------------------------
         // timeZone: "America/Chicago",  // IANA name; omit to use the Pi's system zone
         // `name` must match the enum the parser is given. Everything else is
         // context for working out WHO an unnamed event belongs to -- they all

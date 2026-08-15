@@ -21,9 +21,14 @@ Module.register("MMM-VoiceCalendar", {
     confirmSeconds: 25,
     calendarId: "",
     gcalKeyFile: "",
-    kimiKeyFile: "",
-    kimiBaseUrl: "https://api.kimi.com/coding",
-    kimiModel: "k3",
+    // The parsing LLM: local Ollama by default (no key needed). llmApi is the
+    // WIRE FORMAT, not the vendor -- "openai" fits Ollama/LM Studio/OpenAI/
+    // Groq/Together/vLLM, "anthropic" fits Anthropic and its gateways.
+    llmBaseUrl: "http://localhost:11434/v1",
+    llmModel: "llama3.2",
+    llmApi: "openai",
+    llmKeyFile: "",
+    llmEnvFile: "",
     people: [],
     defaultPerson: "family",
     dryRun: false,

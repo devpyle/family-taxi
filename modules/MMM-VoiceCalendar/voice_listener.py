@@ -6,7 +6,7 @@ Owns the whole pipeline, because every awkward dependency (faster-whisper,
 google-api-python-client) already works in the Pi's venv and none of it has a
 sane Node equivalent:
 
-    mic -> energy gate -> tiny.en -> wake phrase -> Kimi k3 -> confirm -> Calendar
+    mic -> energy gate -> tiny.en -> wake phrase -> LLM parse -> confirm -> Calendar
 
 Emits one JSON object per line on stdout; node_helper.js forwards those to the
 board. Nothing here writes to the calendar without an explicit spoken "yes".
@@ -115,10 +115,17 @@ def load_config(path: str | None) -> dict:
         "confirmSeconds": 25,
         "calendarId": "",
         "gcalKeyFile": "",
-        "kimiKeyFile": "",         # a file containing just the key, or...
-        "kimiEnvFile": "",         # ...an .env to scrape KIMI_API_KEY from
-        "kimiBaseUrl": "https://api.kimi.com/coding",
-        "kimiModel": "k3",
+        # The parsing LLM. Defaults to a local Ollama, which needs no key at
+        # all; any OpenAI- or Anthropic-compatible endpoint works. `llmApi`
+        # picks the wire format, not the vendor: "openai" fits Ollama,
+        # LM Studio, OpenAI, Groq, Together, Gemini's compat endpoint, vLLM;
+        # "anthropic" fits Anthropic and Anthropic-style gateways.
+        "llmBaseUrl": "http://localhost:11434/v1",
+        "llmModel": "llama3.2",
+        "llmApi": "openai",        # "openai" | "anthropic"
+        "llmKeyFile": "",          # a file containing a bearer token, or...
+        "llmEnvFile": "",          # ...an .env to scrape LLM_API_KEY from.
+                                   # Both empty is fine for local endpoints.
         "people": [],              # [{name, aliases:[], school}]
         "defaultPerson": "family",
         "timeZone": "",            # IANA name; empty = the system zone
@@ -133,17 +140,22 @@ def load_config(path: str | None) -> dict:
     return cfg
 
 
-def read_kimi_key(cfg: dict) -> str:
-    if cfg.get("kimiKeyFile"):
-        return open(cfg["kimiKeyFile"], encoding="utf-8").read().strip()
-    if cfg.get("kimiEnvFile"):
-        pat = re.compile(r'\s*(?:export\s+)?KIMI_API_KEY\s*=\s*["\']?([^"\'\s]+)')
-        with open(cfg["kimiEnvFile"], encoding="utf-8", errors="replace") as fh:
+def read_llm_key(cfg: dict) -> str:
+    """
+    Any bearer token works -- an API key or a token minted by an OAuth flow;
+    the request layer doesn't care where it came from. An empty result is
+    fine too: local endpoints (Ollama, LM Studio) need no key at all.
+    """
+    if cfg.get("llmKeyFile"):
+        return open(cfg["llmKeyFile"], encoding="utf-8").read().strip()
+    if cfg.get("llmEnvFile"):
+        pat = re.compile(r'\s*(?:export\s+)?LLM_API_KEY\s*=\s*["\']?([^"\'\s]+)')
+        with open(cfg["llmEnvFile"], encoding="utf-8", errors="replace") as fh:
             for line in fh:
                 m = pat.match(line)
                 if m:
                     return m.group(1)
-    raise RuntimeError("no Kimi key: set kimiKeyFile or kimiEnvFile")
+    return ""
 
 
 # ------------------------------------------------------------- wake phrase
@@ -301,34 +313,63 @@ def event_tool(cfg: dict) -> dict:
 
 def parse_utterance(cfg: dict, key: str, command: str, attempts: int = 3):
     """
-    Kimi k3 has FOUR response shapes and roughly 1 in 8 calls returns one with
-    no payload while still reporting stop_reason: end_turn. So: check tool_use,
-    fall back to JSON embedded in a text block, and retry when neither yields
-    anything. Without the retry an event silently vanishes every ~8th utterance.
+    Providers disagree on response shape, and some return a shape with no
+    payload while still reporting a clean stop (measured on one gateway:
+    roughly 1 call in 8). So: check the tool-call slot, fall back to JSON
+    embedded in the text, and retry when neither yields anything. Without the
+    retry an event silently vanishes every ~8th utterance, with no error.
     """
-    body = {
-        "model": cfg["kimiModel"],
-        "max_tokens": 1024,
-        "system": build_system_prompt(cfg),
-        "tools": [event_tool(cfg)],
-        "tool_choice": {"type": "tool", "name": "create_event"},
-        # Kimi enables thinking by default and 400s on a forced tool_choice
-        # unless it is explicitly disabled.
-        "thinking": {"type": "disabled"},
-        "messages": [{"role": "user", "content": command}],
-    }
+    api = cfg.get("llmApi", "openai")
+    base = cfg["llmBaseUrl"].rstrip("/")
+    tool = event_tool(cfg)
+    if api == "anthropic":
+        # Anthropic convention: base WITHOUT /v1 (https://api.anthropic.com).
+        url = f"{base}/v1/messages"
+        body = {
+            "model": cfg["llmModel"],
+            "max_tokens": 1024,
+            "system": build_system_prompt(cfg),
+            "tools": [tool],
+            "tool_choice": {"type": "tool", "name": tool["name"]},
+            # Some gateways enable thinking by default and 400 on a forced
+            # tool_choice unless it is explicitly disabled. Harmless elsewhere.
+            "thinking": {"type": "disabled"},
+            "messages": [{"role": "user", "content": command}],
+        }
+        headers = {"Content-Type": "application/json",
+                   "anthropic-version": "2023-06-01"}
+        if key:
+            headers["x-api-key"] = key                    # Anthropic proper
+            headers["Authorization"] = f"Bearer {key}"    # gateways vary
+    elif api == "openai":
+        # OpenAI convention: base WITH /v1 (http://localhost:11434/v1).
+        url = f"{base}/chat/completions"
+        body = {
+            "model": cfg["llmModel"],
+            "messages": [
+                {"role": "system", "content": build_system_prompt(cfg)},
+                {"role": "user", "content": command},
+            ],
+            "tools": [{"type": "function",
+                       "function": {"name": tool["name"],
+                                    "description": tool["description"],
+                                    "parameters": tool["input_schema"]}}],
+            "tool_choice": {"type": "function",
+                            "function": {"name": tool["name"]}},
+        }
+        headers = {"Content-Type": "application/json"}
+        if key:
+            headers["Authorization"] = f"Bearer {key}"
+    else:
+        raise RuntimeError(f"llmApi must be 'openai' or 'anthropic', got {api!r}")
+
     data = json.dumps(body).encode()
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {key}",
-        "anthropic-version": "2023-06-01",
-    }
     last_err = None
     for attempt in range(1, attempts + 1):
-        req = urllib.request.Request(
-            f"{cfg['kimiBaseUrl'].rstrip('/')}/v1/messages", data, headers)
+        req = urllib.request.Request(url, data, headers)
         try:
-            resp = json.load(urllib.request.urlopen(req, timeout=60))
+            # 120s: a small local model on the Pi itself is the slow case.
+            resp = json.load(urllib.request.urlopen(req, timeout=120))
         except urllib.error.HTTPError as exc:
             last_err = f"HTTP {exc.code}: {exc.read().decode()[:200]}"
             log(f"parse attempt {attempt}: {last_err}")
@@ -338,20 +379,40 @@ def parse_utterance(cfg: dict, key: str, command: str, attempts: int = 3):
             log(f"parse attempt {attempt}: {last_err}")
             continue
 
-        for block in resp.get("content", []):
-            if block.get("type") == "tool_use":
-                return block["input"]
-        for block in resp.get("content", []):
-            if block.get("type") == "text":
-                m = re.search(r"\{.*\}", block.get("text", ""), re.S)
-                if m:
-                    try:
-                        return json.loads(m.group(0))
-                    except json.JSONDecodeError:
-                        pass
+        ev = _extract_event(api, resp)
+        if ev is not None:
+            return ev
         last_err = "response carried no usable payload"
         log(f"parse attempt {attempt}: {last_err} — retrying")
     raise RuntimeError(last_err or "parse failed")
+
+
+def _extract_event(api: str, resp: dict):
+    """Tool-call slot first, then JSON fished out of plain text. None = retry."""
+    if api == "anthropic":
+        for block in resp.get("content", []):
+            if block.get("type") == "tool_use":
+                return block["input"]
+        texts = [b.get("text", "") for b in resp.get("content", [])
+                 if b.get("type") == "text"]
+    else:
+        msg = (resp.get("choices") or [{}])[0].get("message") or {}
+        for call in msg.get("tool_calls") or []:
+            args = (call.get("function") or {}).get("arguments")
+            if args:
+                try:
+                    return json.loads(args)
+                except json.JSONDecodeError:
+                    pass
+        texts = [msg.get("content")] if isinstance(msg.get("content"), str) else []
+    for text in texts:
+        m = re.search(r"\{.*\}", text, re.S)
+        if m:
+            try:
+                return json.loads(m.group(0))
+            except json.JSONDecodeError:
+                pass
+    return None
 
 
 # --------------------------------------------------------------- calendar
@@ -516,7 +577,7 @@ def wav_buffer(pcm: bytes) -> io.BytesIO:
 class Session:
     def __init__(self, cfg: dict):
         self.cfg = cfg
-        self.kimi_key = read_kimi_key(cfg)
+        self.llm_key = read_llm_key(cfg)
         self.pending: dict | None = None
         self.pending_until = 0.0
         # Open after a bare "hey calendar", so the command can arrive as its own
@@ -619,7 +680,7 @@ class Session:
         log(f"wake + command: {command!r}")
         emit(type="parsing", text=command)
         try:
-            ev = parse_utterance(self.cfg, self.kimi_key, command)
+            ev = parse_utterance(self.cfg, self.llm_key, command)
         except Exception as exc:                       # noqa: BLE001
             log(f"parse failed: {exc}")
             emit(type="error", stage="parse", message=str(exc))
@@ -668,7 +729,7 @@ def main() -> int:
         # Test path: pretend it was heard, wake phrase optional.
         sess = Session.__new__(Session)      # skip loading whisper
         sess.cfg, sess.pending, sess.pending_until = cfg, None, 0.0
-        sess.kimi_key = read_kimi_key(cfg)
+        sess.llm_key = read_llm_key(cfg)
         text = args.text
         if match_wake(text, cfg["wakePhrase"], cfg["wakeThreshold"]) is None:
             text = f"{cfg['wakePhrase']} {text}"

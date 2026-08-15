@@ -112,17 +112,34 @@ work: photos as the idle view with the board on a schedule (see
 stage and give photos a real region. Expect to spend a little CSS time either
 way.
 
-## Voice credentials (for `--with-voice`)
+## Voice (for `--with-voice`)
 
-Two files on the Pi, both `chmod 600`:
+**The calendar credential** (required): `~/.config/magic-mirror-gcal.json`,
+`chmod 600` — a Google Cloud **service account** key. Create a service
+account (no roles needed), download its JSON key, then share your family
+calendar with the service account's email address with **"Make changes to
+events"**. That's the whole auth story: no OAuth consent screen, no refresh
+tokens, nothing to expire.
 
-- `~/.config/magic-mirror-gcal.json` — a Google Cloud **service account**
-  key. Create a service account (no roles needed), download its JSON key,
-  then share your family calendar with the service account's email address
-  with **"Make changes to events"**. That's the whole auth story: no OAuth
-  consent screen, no refresh tokens, nothing to expire.
-- `~/.config/magic-mirror-kimi.key` — an API key for any Anthropic-compatible
-  chat endpoint (set the endpoint/model in the module config).
+**The parsing LLM** (pick one — the pipeline is provider-agnostic; `llmApi`
+in the config selects the *wire format*, not a vendor):
+
+- **Local, no key, no cloud** (the default config): install
+  [Ollama](https://ollama.com) on the Pi or any LAN box and
+  `ollama pull llama3.2`. Nothing you say ever leaves your network. A small
+  model on a Pi 5 takes tens of seconds to parse — fine for "add dentist
+  Thursday", and pointing `llmBaseUrl` at a beefier LAN machine makes it
+  instant.
+- **Hosted, OpenAI-compatible** (OpenAI, Groq, Together, Gemini's compat
+  endpoint, …): set `llmBaseUrl` (ends in `/v1`), `llmModel`, and put the key
+  in `~/.config/magic-mirror-llm.key`, `chmod 600`.
+- **Hosted, Anthropic-compatible**: same, with `llmApi: "anthropic"` and the
+  base URL *without* `/v1`.
+
+The key file just holds a bearer token — if your provider issues tokens via
+an OAuth flow instead of long-lived API keys, paste the token there and it
+works the same. Only the post-wake command *text* is ever sent to a hosted
+LLM; speech-to-text is always local.
 
 Run with `dryRun: true` first: full pipeline — wake word, transcription,
 parse, confirm card, spoken "yes" — with the final calendar write logged
