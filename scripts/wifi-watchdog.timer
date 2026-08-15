@@ -1,0 +1,12 @@
+[Unit]
+Description=Run the kitchen board WiFi watchdog every minute
+
+[Timer]
+# Start a minute after boot so NetworkManager has a fair chance first.
+OnBootSec=60
+OnUnitActiveSec=60
+AccuracySec=10s
+Unit=wifi-watchdog.service
+
+[Install]
+WantedBy=timers.target

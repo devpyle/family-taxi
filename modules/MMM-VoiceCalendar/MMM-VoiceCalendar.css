@@ -1,0 +1,192 @@
+/*
+ * MMM-VoiceCalendar -- overlay styling.
+ *
+ * Matches the board's "Slate & Citrus" palette (see MMM-KitchenBoard.css) but
+ * cannot inherit its tokens: this module renders in a different region, so the
+ * few values it needs are restated here.
+ *
+ * Sizes are in vw rather than the board's cqw. The board is a container-query
+ * canvas; this is a fixed overlay, so it scales off the viewport instead.
+ */
+
+.MMM-VoiceCalendar {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  z-index: 50;
+}
+
+/* Never eat input. Needs the region prefix to outrank MagicMirror's own
+   `.region.fullscreen .module { pointer-events: auto }`, which re-enables
+   clicks for fullscreen modules. Moot on a wall display with no mouse, but it
+   would swallow taps if a touchscreen ever replaced this panel. */
+.region.fullscreen .MMM-VoiceCalendar,
+.region.fullscreen .MMM-VoiceCalendar * {
+  pointer-events: none;
+}
+
+.vc {
+  position: absolute;
+  inset: 0;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  color: #eef2f6;
+}
+
+/* ---- pending card: centred, deliberately hard to miss ---------------- */
+
+.vc-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 34vw;
+  max-width: 56vw;
+  padding: 2.2vw 2.6vw;
+  background: #0d1117;
+  border: 1px solid #82aaff;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(130, 170, 255, 0.25),
+              0 2.4vw 6vw rgba(0, 0, 0, 0.75);
+}
+
+.vc-eyebrow {
+  font-family: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.85vw;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #82aaff;
+  margin-bottom: 0.8vw;
+}
+
+.vc-title {
+  font-size: 2.3vw;
+  font-weight: 550;
+  letter-spacing: -0.015em;
+  line-height: 1.18;
+  margin-bottom: 0.45vw;
+}
+
+.vc-when {
+  font-size: 1.25vw;
+  color: #aab8c6;
+  margin-bottom: 1.1vw;
+}
+
+/* The model flags its own uncertainty; surface it rather than hiding it. */
+.vc-warn {
+  display: flex;
+  gap: 0.6vw;
+  align-items: baseline;
+  font-size: 0.95vw;
+  line-height: 1.35;
+  color: #ffd9a8;
+  background: rgba(255, 158, 100, 0.12);
+  border-left: 2px solid #ff9e64;
+  padding: 0.55vw 0.8vw;
+  border-radius: 2px;
+  margin-bottom: 1.1vw;
+}
+
+.vc-warn-tag {
+  font-family: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.75vw;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ff9e64;
+  flex: none;
+}
+
+.vc-ask {
+  font-size: 1.15vw;
+  color: #eef2f6;
+  margin-bottom: 1vw;
+}
+.vc-ask b { color: #c3e04f; font-weight: 600; }
+
+.vc-bar {
+  height: 3px;
+  background: rgba(170, 184, 198, 0.22);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.vc-bar i {
+  display: block;
+  height: 100%;
+  background: #82aaff;
+  /* matches the 1s tick, so the bar glides instead of stepping */
+  transition: width 1s linear;
+}
+
+.vc-count {
+  margin-top: 0.4vw;
+  font-family: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.85vw;
+  color: #7d8b9a;
+  text-align: right;
+}
+
+.vc-heard {
+  margin-top: 0.9vw;
+  padding-top: 0.7vw;
+  border-top: 1px solid #232d38;
+  font-size: 0.85vw;
+  color: #7d8b9a;
+  font-style: italic;
+}
+
+/* ---- transient chips: bottom-right, out of the board's way ----------- */
+
+.vc-chip {
+  position: absolute;
+  right: 1.6vw;
+  bottom: 1.4vw;
+  display: flex;
+  align-items: center;
+  gap: 0.6vw;
+  max-width: 34vw;
+  padding: 0.6vw 1vw;
+  font-size: 1vw;
+  background: #0d1117;
+  border: 1px solid #232d38;
+  border-radius: 3px;
+  box-shadow: 0 0.8vw 2.4vw rgba(0, 0, 0, 0.6);
+}
+
+.vc-dot {
+  width: 0.55vw;
+  height: 0.55vw;
+  border-radius: 50%;
+  background: #aab8c6;
+  flex: none;
+}
+
+/* Bigger than the other chips: this one is an invitation to keep talking, and
+   it has to be readable from across the kitchen without looking for it. */
+.vc-prompt {
+  border-color: #82aaff;
+  font-size: 1.3vw;
+  padding: 0.8vw 1.4vw;
+}
+
+.vc-ok    { border-color: #c3e04f; }
+.vc-ok    .vc-dot { background: #c3e04f; }
+.vc-err   { border-color: #ff9e64; color: #ffd9a8; }
+.vc-err   .vc-dot { background: #ff9e64; }
+.vc-muted { color: #7d8b9a; }
+.vc-idle  { opacity: 0.5; }
+
+.vc-dot-live {
+  background: #82aaff;
+  animation: vc-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes vc-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-dot-live { animation: none; }
+  .vc-bar i { transition: none; }
+}

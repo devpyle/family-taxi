@@ -1,0 +1,16 @@
+[Unit]
+Description=Kitchen board WiFi watchdog (log + escalating recovery)
+Documentation=https://github.com/ -- see scripts/wifi-watchdog.sh and CLAUDE.md
+# Do not fight NetworkManager while it is still bringing things up at boot.
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/wifi-watchdog.sh
+# A single check must never hang: the timer fires every minute.
+TimeoutStartSec=50
+# The recovery steps need root (modprobe, systemctl reboot, nmcli).
+User=root
+# A failed check is the normal signalling path, not a unit failure.
+SuccessExitStatus=0 1

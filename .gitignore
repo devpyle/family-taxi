@@ -1,0 +1,25 @@
+# ---- private data: never commit ------------------------------------------
+# Your real config carries calendar secrets, API keys, and home coordinates.
+# Copy config/config.example.js to config/config.js and it stays local forever.
+config/config.js
+
+# Private working notes (family details live there in the upstream repo).
+CLAUDE.md
+.claude/
+
+# Credential material, wherever it lands. Keys belong in ~/.config on the Pi,
+# outside the repo entirely -- these patterns are a backstop, not a blessing.
+*.key
+*service-account*.json
+*gcal*.json
+
+# Real school/family calendar exports (the config references a local .ics).
+*.ics
+
+# ---- machine noise --------------------------------------------------------
+# gstack tooling scratch (browse daemon state, learnings, analytics)
+.gstack/
+
+# python bytecode from the voice listener
+__pycache__/
+*.pyc

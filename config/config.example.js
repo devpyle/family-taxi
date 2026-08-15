@@ -1,0 +1,214 @@
+let config = {
+  address: "localhost",
+  port: 8080,
+  basePath: "/",
+  ipWhitelist: ["127.0.0.1", "::ffff:127.0.0.1", "::1"],
+
+  useHttps: false,
+  httpsPrivateKey: "",
+  httpsCertificate: "",
+
+  language: "en",
+  locale: "en-US",
+  logLevel: ["INFO", "LOG", "WARN", "ERROR"],
+  timeFormat: 12,
+  units: "imperial",
+
+  modules: [
+    {
+      module: "MMM-Remote-Control",
+      config: {
+        showModuleApiMenu: false,
+        customMenu: "custom_menu.json"
+      }
+    },
+
+    {
+      module: "calendar",
+      header: "",
+      config: {
+	fetchInterval: 300000,
+        broadcastEvents: true,
+        broadcastPastEvents: true,
+        maximumEntries: 1000,
+        customEvents: [
+          // Must stay ABOVE the "No School" rule. symbolsForEvent() breaks on
+          // FIRST match (the colour loop is last-match-wins -- opposite), so
+          // without this "Teacher Planning Day - No School" is claimed by the
+          // rule below and renders with a ban icon instead of a chalkboard.
+          // Anchored, so it cannot touch St. Anne's "No School - Teacher
+          // Workday" or "Teacher Appreciation Week". Symbol only, no colour.
+          { keyword: "^Teacher Planning", symbol: "chalkboard-teacher" },
+          { keyword: "No School", symbol: "ban", color: "#e06666" },
+          { keyword: "Early Release", symbol: "clock", color: "#f6b26b" },
+          { keyword: "First Day", symbol: "star", color: "#6aa84f" },
+          { keyword: "Last Day", symbol: "star", color: "#6aa84f" },
+          { keyword: "Report Cards", symbol: "file-alt", color: "#bbbbbb" },
+          { keyword: "Trimester", symbol: "flag-checkered", color: "#bbbbbb" },
+          { keyword: "Mass", symbol: "church", color: "#b4a7d6" },
+          { keyword: "Crowning", symbol: "church", color: "#b4a7d6" }
+        ],
+        // NOTE on customEvents: the `symbol` half is live, the `color` half is
+        // not. This module has no `position` -- it runs headless purely to
+        // broadcast to MMM-MonthlyCalendar. Symbols survive that trip
+        // (symbolsForEvent runs during broadcastEvents), but colours are
+        // applied in getDom(), which never runs, and MMM-MonthlyCalendar
+        // colours each event by its CALENDAR colour. So to change a colour,
+        // edit `calendars` below; keyword colour rules here do nothing until
+        // this module is given a position and rendered as a list.
+        calendars: [
+          {
+            symbol: "calendar-check",
+            url: "https://calendar.google.com/calendar/ical/YOUR_FAMILY_CALENDAR_ID%40group.calendar.google.com/private-YOUR_SECRET/basic.ics",
+            name: "Family",
+            color: "#c3e04f"
+          },
+          {
+            symbol: "graduation-cap",
+            url: "http://localhost:8080/modules/your-school.ics",
+            name: "St. Anne's",
+            color: "#ff9e64"
+          },
+          // ---- Riverside Charter ------------------------------------------
+          // Riverside publishes two public feeds; we use the Academic one (the
+          // Activities feed is all games/clubs/concerts -- not wanted).
+          // (many schools publish public Google Calendar feeds -- check yours)
+          //
+          // Only the green + yellow days off the school's paper calendar are
+          // wanted (green = Teacher Planning Day, yellow = Holiday) -- i.e.
+          // the days there is no school. Everything else is dropped:
+          // dismissals, Ex/Mini Ex/Flex days, exams, grading periods,
+          // PSAT/ACT, Open House, lottery, Phoenix Fest, graduation.
+          //
+          // Colour is one-per-school, NOT one-per-legend-swatch -- the "Slate
+          // & Citrus" palette: periwinkle #82aaff for Riley here, orange
+          // #ff9e64 for Sam at St. Anne's, citron #c3e04f for Family. Three
+          // clearly separated hues, so a glance tells you whose school it is.
+          // Riverside's own planning/holiday split is carried by the symbol
+          // instead (chalkboard-teacher vs ban).
+          //
+          // Still split into TWO entries over the SAME feed because `symbol`
+          // is per-calendar, so that is the only way to give the two kinds of
+          // day different icons. The module has no include-list, so each
+          // filter is an exclude-everything-else lookahead. To go back to
+          // matching the paper calendar's legend, just set the first colour to
+          // #6aa84f (green) and the second to #ffd966 (yellow).
+          //
+          // The ?view= params are load-bearing, not decoration: node_helper
+          // keys fetchers by (moduleId + url), so two entries with an
+          // identical url would collide and the second would silently reuse
+          // the first one's filter. Google ignores the unknown param.
+          {
+            symbol: "chalkboard-teacher",
+            url: "https://calendar.google.com/calendar/ical/YOUR_SCHOOL_CALENDAR_ID%40group.calendar.google.com/public/basic.ics?view=planning",
+            name: "Riverside Charter",
+            color: "#82aaff",
+            // Keep only Teacher Planning Days (green on the paper calendar).
+            excludedEvents: [
+              { filterBy: "^(?!.*Teacher Planning).*$", regex: true }
+            ]
+          },
+          {
+            symbol: "ban",
+            url: "https://calendar.google.com/calendar/ical/YOUR_SCHOOL_CALENDAR_ID%40group.calendar.google.com/public/basic.ics?view=holiday",
+            name: "Riverside Charter",
+            color: "#82aaff",
+            // Keep holidays/breaks (yellow), minus anything the green feed
+            // already claimed -- "Teacher Planning Day - No School" matches
+            // both wordings and is green on the paper calendar.
+            excludedEvents: [
+              { filterBy: "(^(?!.*(?:Holiday|No School|Break)).*$)|(Teacher Planning)", regex: true }
+            ]
+          }
+        ]
+      }
+    },
+
+    {
+      // The whole screen. Replaces clock + MMM-OneCallWeather + MMM-Traffic +
+      // MMM-MonthlyCalendar; the `calendar` module above stays headless (no
+      // `position`) purely to fetch the three feeds and broadcast
+      // CALENDAR_EVENTS, which is where every event on the board comes from.
+      module: "MMM-KitchenBoard",
+      position: "fullscreen_below",
+      config: {
+        lat: "40.7128",
+        lon: "-74.0060",
+        owmKey: "YOUR_OPENWEATHERMAP_KEY",
+        units: "imperial",
+        mapbox: {
+          token: "pk.YOUR_MAPBOX_TOKEN",
+          origin: "-74.0060,40.7128",
+          destination: "-73.9857,40.7484",
+          label: "Riverside Charter",
+          via: "Main St \u00b7 Oak Ave"
+        },
+        // `calendar` must match the calendarName in `calendars` above exactly --
+        // that string is how a broadcast event is traced back to a kid.
+        people: [
+          { calendar: "Riverside Charter", name: "Riley", school: "Riverside Charter", grade: "10th grade" },
+          { calendar: "St. Anne's", name: "Sam", school: "St. Anne's School", grade: "kindergarten" }
+        ],
+        familyCalendar: "Family",
+        // 4 weeks rather than 5, so a week row has room to grow.
+        weeks: 4,
+        // Week rows are sized by demand, and the grid's ~25-row capacity is what
+        // actually constrains things -- when demand exceeds it the greediest week
+        // is shaved automatically. So this only needs to be high enough not to
+        // hide events a busy week could physically show: one week wanting 8 rows
+        // gets ~230px, which fits 12. Verified an 8-event day renders all 8.
+        maxPerCell: 10,
+        updateInterval: 600000
+      }
+    },
+
+    {
+      // Voice -> calendar. Owns nothing on screen until you speak; the Python
+      // listener does the real work (see modules/MMM-VoiceCalendar/).
+      // fullscreen_above so the pending card draws over the board.
+      module: "MMM-VoiceCalendar",
+      position: "fullscreen_above",
+      config: {
+        pythonBin: "/home/pi/whisper-venv/bin/python",
+        micDevice: "plughw:2,0",
+        whisperModel: "tiny.en",
+        wakePhrase: "hey calendar",
+        confirmSeconds: 25,
+        calendarId: "YOUR_FAMILY_CALENDAR_ID@group.calendar.google.com",
+        gcalKeyFile: "/home/pi/.config/magic-mirror-gcal.json",
+        kimiKeyFile: "/home/pi/.config/magic-mirror-kimi.key",
+        kimiModel: "k3",
+        // `name` must match the enum the parser is given. Everything else is
+        // context for working out WHO an unnamed event belongs to -- they all
+        // land on the same family calendar either way, so this only decides
+        // whether the title says a name.
+        //
+        // `grade` matters more than it looks. With school alone the parser put
+        // "uniform pickup" on Riley and could not place "college visit" at all;
+        // it had no way to know Sam is five and Riley is fifteen. `notes` is for
+        // the local facts no roster implies -- add to it when a guess goes wrong.
+        people: [
+          { name: "Riley", school: "Riverside Charter High School",
+            grade: "10th grade",
+            notes: "no uniform; college visits and high-school activities are hers" },
+          { name: "Sam", school: "St. Anne's School",
+            grade: "kindergarten",
+            notes: "wears a school uniform, so uniform pickups/sales are his" },
+          { name: "Jordan", notes: "Alex's spouse; recurring weekday appointments are usually hers" },
+          { name: "Alex" }
+        ],
+        defaultPerson: "family"
+      }
+    },
+
+    // MMM-Wallpaper removed 2026-08-05. It only ever filled a 350px tile,
+    // which was not worth the rail space. The module is still installed, so
+    // re-adding is just this block back; CLAUDE.md records which sources
+    // actually work and which are permanently broken.
+
+  ]
+};
+
+if (typeof module !== "undefined") {
+  module.exports = config;
+}

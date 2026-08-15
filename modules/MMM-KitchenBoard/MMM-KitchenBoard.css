@@ -1,0 +1,386 @@
+/*
+ * MMM-KitchenBoard -- "Slate & Citrus"
+ *
+ * Sizing is in cqw (1% of the board's own width) so the whole layout scales
+ * with the panel instead of being pinned to 1920. Nothing here is set below
+ * 0.76cqw: at 1920 that is ~14.6px, and this is a 24" screen read from several
+ * feet in a lit kitchen, not a mirror behind glass.
+ *
+ * The three calendar colours are NOT defined here. They arrive per-event from
+ * config.js as `--c`, so the palette has exactly one source of truth.
+ */
+
+/* Step out of MagicMirror's box chain entirely.
+   It nests .region.fullscreen > .container > .module > .module-content, and
+   `.container` is a flex row while several links are auto-sized. Percentage
+   sizing through that is unreliable in both directions: first `height:100%`
+   resolved against nothing and the board grew to 1327px inside a 1080px
+   screen; then `max-width:100%` failed to clamp, because the width it
+   resolves against was itself being driven by the board's own aspect-ratio --
+   a circular constraint, so the board ballooned past the window.
+   A fixed, viewport-anchored stage removes every one of those dependencies. */
+.MMM-KitchenBoard > .module-content {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.MMM-KitchenBoard {
+  --kb-ground: #0d1117;
+  --kb-ink: #eef2f6;
+  --kb-ink-2: #aab8c6;
+  --kb-ink-3: #7d8b9a;
+  --kb-rule: #232d38;
+  /* Amber, deliberately NOT the citron accent: citron means "good" or "now"
+     everywhere else on this board, so reusing it for a warning would read as
+     decoration. Only the offline notice uses this. */
+  --kb-warn: #ff9e64;
+
+  /* 100% of the fullscreen region, not 100vw/100vh -- the region is already
+     inset to the panel edges, and viewport units would ignore it and fight
+     whatever gap MagicMirror is configured with. */
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  overflow: hidden;
+}
+
+/* A fixed 16:9 canvas that scales to fit, rather than a fluid box.
+   Every size in this file is in cqw (1% of the board's own width), which is
+   right for the 1920x1080 panel but breaks in any window that is not 16:9: a
+   1999x730 browser window keeps full-size type while losing 350px of height,
+   so the week rows clip. Pinning the aspect ratio and letting height drive the
+   width means the whole board shrinks proportionally instead, and what you see
+   over the SSH tunnel is what the kitchen monitor shows. On the panel itself
+   the ratio matches exactly, so it fills edge to edge with no letterboxing. */
+.kb {
+  container-type: inline-size;
+  /* The largest 16:9 box that fits the viewport, stated outright rather than
+     derived from a parent. Whichever axis is the binding constraint wins, so
+     the board letterboxes instead of clipping (short window) or overflowing
+     (the circular-constraint bug above). On a 16:9 panel both terms are equal
+     and it fills edge to edge. */
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  display: grid;
+  grid-template-columns: 17% 1fr;
+  background: var(--kb-ground);
+  color: var(--kb-ink);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.kb-sprite { position: absolute; width: 0; height: 0; }
+
+.kb-boot { padding: 3cqw; color: var(--kb-ink-3); font-size: 1.2cqw; }
+
+.kb-muted { font-size: 0.86cqw; color: var(--kb-ink-3); }
+
+/* The one repeated structural device: mono + wide tracking marks
+   machine-written data, sans marks anything a person typed. */
+.kb-lbl {
+  display: block;
+  font-family: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.76cqw;
+  font-weight: 500;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: var(--kb-ink-3);
+  margin-bottom: 0.55cqw;
+}
+
+/* ---------------------------------------------------------------- rail */
+
+.kb-rail {
+  padding: 1.9cqw 1.35cqw 1.6cqw 1.6cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5cqw;
+  border-right: 1px solid var(--kb-rule);
+  min-width: 0;
+}
+
+/* min-width:0 + a trimmed size keep "AM" inside the rail; at 5.1cqw it
+   overhung the divider. */
+.kb-clock { display: flex; align-items: baseline; gap: 0.34cqw; min-width: 0; }
+.kb-clock b { font-size: 4.7cqw; font-weight: 200; letter-spacing: -0.04em; line-height: 0.86; }
+.kb-clock span { font-size: 1.1cqw; font-weight: 400; color: var(--kb-ink-2); }
+.kb-date { font-size: 0.98cqw; color: var(--kb-ink-2); margin-top: 0.3cqw; }
+
+.kb-now { display: flex; align-items: center; gap: 0.7cqw; }
+.kb-temp { font-size: 2.55cqw; font-weight: 250; letter-spacing: -0.03em; }
+.kb-now-meta { display: flex; flex-direction: column; gap: 0.08cqw; min-width: 0; }
+.kb-now-meta em { font-style: normal; font-size: 0.84cqw; color: var(--kb-ink-2); }
+/* Weather is monochrome on purpose -- a fourth hue would compete with the
+   three calendar colours, which are the only ones that must stay unambiguous. */
+.kb-wx-icon { width: 3cqw; height: 3cqw; flex: none; color: var(--kb-ink); }
+.kb-cond { font-size: 0.9cqw; color: var(--kb-ink-2); margin-top: 0.45cqw; }
+
+.kb-rain-next { font-size: 0.86cqw; color: var(--kb-ink-2); margin-bottom: 0.5cqw; }
+.kb-rain-next b { color: var(--kb-ink); font-weight: 550; }
+.kb-rain-next em { font-style: normal; color: var(--kb-ink-3); }
+
+/* Baseline rule so a dry day reads as an empty chart, not stray ticks. */
+.kb-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 1px;
+  align-items: end;
+  height: 1.7cqw;
+  border-bottom: 1px solid var(--kb-rule);
+}
+.kb-strip i {
+  display: block;
+  background: var(--kb-ink-2);
+  border-radius: 1px 1px 0 0;
+  min-height: 1px;
+  opacity: 0.85;
+}
+.kb-strip-hours { display: flex; justify-content: space-between; margin-top: 0.22cqw; }
+.kb-strip-hours span {
+  font-family: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.76cqw;
+  color: var(--kb-ink-3);
+}
+
+.kb-week { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.3cqw; }
+.kb-week > div { display: flex; flex-direction: column; align-items: center; gap: 0.2cqw; min-width: 0; }
+.kb-week-d { font-size: 0.76cqw; color: var(--kb-ink-3); letter-spacing: 0.06em; text-transform: uppercase; }
+.kb-week-ic { width: 1.35cqw; height: 1.35cqw; color: var(--kb-ink-2); }
+.kb-week-hi { font-size: 0.92cqw; font-weight: 500; }
+.kb-week-lo { font-size: 0.84cqw; color: var(--kb-ink-3); }
+.kb-week-rn {
+  font-family: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.76cqw;
+  color: var(--kb-ink-2);
+}
+.kb-week-rn.kb-dry { color: var(--kb-ink-3); opacity: 0.6; }
+
+/* Eats the leftover rail height so the commute sits at the bottom. */
+.kb-rail-fill { flex: 1 1 auto; min-height: 0; }
+
+.kb-commute { padding-top: 1.1cqw; border-top: 1px solid var(--kb-rule); }
+.kb-commute-row { display: flex; align-items: center; gap: 0.55cqw; }
+.kb-car-icon { width: 1.5cqw; height: 1.5cqw; color: var(--kb-ink-2); flex: none; }
+.kb-commute-big { font-size: 1.5cqw; font-weight: 450; letter-spacing: -0.014em; }
+.kb-commute-via { font-size: 0.8cqw; color: var(--kb-ink-3); margin-top: 0.1cqw; }
+.kb-commute-slow { font-size: 0.8cqw; color: var(--kb-ink); margin-top: 0.1cqw; }
+
+/* ---------------------------------------------------------------- deck */
+
+.kb-deck { display: grid; grid-template-rows: auto auto 1fr; min-height: 0; min-width: 0; }
+
+.kb-band { padding: 1.9cqw 1.9cqw 0 1.75cqw; min-width: 0; }
+.kb-band + .kb-band { border-top: 1px solid var(--kb-rule); padding-top: 1.5cqw; }
+
+.kb-today { display: grid; grid-template-columns: 1.05fr 1fr; gap: 0 2.6cqw; padding-bottom: 1.5cqw; }
+
+.kb-allday { display: flex; flex-direction: column; gap: 0.5cqw; min-width: 0; }
+/* All-day school news gets a fill: it is what changes the morning. */
+.kb-fact {
+  display: flex;
+  align-items: center;
+  gap: 0.62cqw;
+  padding: 0.4cqw 0.72cqw;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--c) 30%, transparent);
+  border-left: 2px solid var(--c);
+  min-width: 0;
+}
+.kb-who {
+  font-family: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.76cqw;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c);
+  flex: 0 0 6.6cqw;
+}
+.kb-what {
+  font-size: 1.15cqw;
+  font-weight: 450;
+  letter-spacing: -0.008em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Timed items stay unfilled so the all-day facts keep the emphasis. */
+.kb-timed { display: flex; flex-direction: column; gap: 0.6cqw; min-width: 0; }
+.kb-ev { display: grid; grid-template-columns: 3.6cqw 1fr; align-items: baseline; gap: 0.7cqw; min-width: 0; }
+.kb-ev-t {
+  font-family: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.88cqw;
+  color: var(--kb-ink-2);
+  text-align: right;
+}
+.kb-ev-n {
+  font-size: 1.15cqw;
+  display: flex;
+  align-items: center;
+  gap: 0.5cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kb-ev-n::before {
+  content: "";
+  width: 0.32cqw;
+  height: 0.32cqw;
+  border-radius: 50%;
+  background: var(--c);
+  flex: none;
+}
+.kb-done .kb-ev-t, .kb-done .kb-ev-n { color: var(--kb-ink-3); }
+.kb-done .kb-ev-n::before { background: var(--kb-ink-3); }
+
+.kb-school { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 2.2cqw; padding-bottom: 1.5cqw; }
+.kb-sch { display: flex; flex-direction: column; gap: 0.26cqw; min-width: 0; }
+.kb-sch-nm {
+  font-family: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.76cqw;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--c, var(--kb-ink-2));
+  display: flex;
+  align-items: center;
+  gap: 0.45cqw;
+}
+.kb-sch-nm::before {
+  content: "";
+  width: 0.44cqw;
+  height: 0.44cqw;
+  background: var(--c, var(--kb-ink-2));
+  border-radius: 1px;
+  flex: none;
+}
+.kb-sch-both { --c: var(--kb-ink-2); }
+.kb-sch-hl { font-size: 1.5cqw; font-weight: 450; letter-spacing: -0.014em; }
+.kb-sch-sub { font-size: 0.86cqw; color: var(--kb-ink-3); }
+.kb-sch-sub b { color: var(--kb-ink-2); font-weight: 500; }
+
+/* --------------------------------------------------------------- month */
+
+.kb-month { display: flex; flex-direction: column; min-height: 0; padding-bottom: 1.4cqw; }
+.kb-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 0.3cqw; margin-bottom: 0.45cqw; }
+.kb-dow span {
+  font-family: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.76cqw;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kb-ink-3);
+}
+.kb-weeks { flex: 1 1 auto; display: grid; min-height: 0; }
+.kb-wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 0.3cqw; border-top: 1px solid var(--kb-rule); min-height: 0; }
+.kb-cell {
+  padding: 0.32cqw 0.1cqw 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16cqw;
+  min-width: 0;
+  overflow: hidden;
+}
+.kb-num { font-size: 1.02cqw; font-weight: 450; color: var(--kb-ink-2); }
+.kb-past .kb-num { color: var(--kb-ink-3); opacity: 0.55; }
+.kb-past .kb-chip, .kb-past .kb-mini { opacity: 0.45; }
+.kb-now-cell .kb-num {
+  color: var(--kb-ground);
+  background: var(--kb-ink);
+  font-weight: 600;
+  border-radius: 2px;
+  padding: 0 0.32cqw;
+  align-self: flex-start;
+}
+
+.kb-chip {
+  font-size: 0.78cqw;
+  line-height: 1.3;
+  padding: 0.12cqw 0.38cqw;
+  border-radius: 2px;
+  border-left: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 30%, transparent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kb-mini {
+  font-size: 0.76cqw;
+  line-height: 1.3;
+  color: var(--kb-ink-2);
+  display: flex;
+  gap: 0.3cqw;
+  align-items: baseline;
+  min-width: 0;
+}
+.kb-mini::before {
+  content: "";
+  width: 0.26cqw;
+  height: 0.26cqw;
+  border-radius: 50%;
+  background: var(--c);
+  flex: none;
+  transform: translateY(-0.14cqw);
+}
+.kb-mini span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Chips and minis must not shrink. Flex children default to flex-shrink:1, so
+   in a tight week row they compressed instead of overflowing -- which is why
+   they read as clipped text rather than tripping an overflow check. Capping
+   items per cell (config.maxPerCell) is the other half of that fix. */
+.kb-chip,
+.kb-mini,
+.kb-more {
+  flex: none;
+}
+
+.kb-more {
+  font-family: ui-monospace, "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.72cqw;
+  color: var(--kb-ink-3);
+  padding-left: 0.1cqw;
+}
+
+/* Offline / saved-data notice. Only rendered when something really is stale, so
+   it is allowed to be conspicuous -- amber, not the citron accent, which means
+   "good" everywhere else on this board. One line: it steals height from the
+   month grid, and the grid's fill budget is measured, so keep it cheap. */
+.kb-stale {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9cqw;
+  padding: 0.35cqw 0.9cqw;
+  margin-bottom: 0.5cqw;
+  background: rgba(255, 158, 100, 0.12);
+  border-left: 2px solid var(--kb-warn);
+  border-radius: 2px;
+  min-width: 0;
+}
+
+.kb-stale-tag {
+  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, monospace;
+  font-size: 0.85cqw;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kb-warn);
+  flex: none;
+}
+
+.kb-stale-txt {
+  font-size: 1cqw;
+  color: #ffd9a8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kb-stale-why {
+  margin-left: auto;
+  flex: none;
+  font-size: 0.9cqw;
+  color: var(--kb-warn);
+}

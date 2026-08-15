@@ -1,0 +1,67 @@
+/* ============================================================
+   magic-mirror -- global CSS
+   ------------------------------------------------------------
+   Almost everything that used to live here is gone, because the
+   modules it styled are gone: MMM-KitchenBoard now draws the
+   whole screen (clock, weather, commute, calendar) and carries
+   its own stylesheet at
+   modules/MMM-KitchenBoard/MMM-KitchenBoard.css.
+
+   What was removed, so it is not resurrected by accident:
+     - the region flex system (.region.top.left etc). One
+       fullscreen module means there are no regions to balance.
+     - clock / MMM-OneCallWeather / MMM-Traffic /
+       MMM-MonthlyCalendar rules -- all four modules removed.
+     - MMM-Wallpaper rules -- module removed, see CLAUDE.md.
+     - the fill-the-vertical-space block. That existed to stretch
+       MMM-MonthlyCalendar's table; the board is grid-based and
+       fills by construction.
+     - ~34 selectors that matched nothing in the live DOM at all
+       (.monthview, .month-header, .day-number, .event-block,
+       every [data-calendar-name] rule, and stale "Riverside" /
+       "Preschool" names from a much earlier config).
+   ============================================================ */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;450;500;550;600&display=swap");
+
+/* Zero the screen gap at the SOURCE, not by overriding body { margin }.
+   MagicMirror drives two things off these variables: the body margin, and
+   `.region.fullscreen { inset: calc(-1 * var(--gap-body-top)) ... }`, which
+   negates that margin so a fullscreen module can reach the panel edges.
+   Setting margin:0 directly zeroed one side of that pair and left the
+   negative inset in place, which pushed the board to (-60,-60) and 60px past
+   the bottom of the screen. Zeroing the variables keeps both consistent. */
+:root {
+  --gap-body-top: 0px;
+  --gap-body-right: 0px;
+  --gap-body-bottom: 0px;
+  --gap-body-left: 0px;
+}
+
+html,
+body {
+  padding: 0;
+  overflow: hidden;
+  background: #0d1117;
+  color: #eef2f6;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* This is a 24" monitor in a lit kitchen, not a mirror behind glass.
+   MagicMirror's stock ramp (.dimmed #666, .normal #999) sits near 2.5:1 on
+   this ground and disappears in daylight. The board mostly uses its own
+   tokens, but these still catch anything it does not own. */
+.dimmed { color: #7d8b9a; }
+.normal { color: #aab8c6; }
+.bright { color: #eef2f6; }
+
+/* No module chrome: the board provides its own headers and spacing. */
+.region.fullscreen .module,
+.module.MMM-KitchenBoard {
+  margin: 0;
+  padding: 0;
+}
+
+.module-header {
+  display: none;
+}
