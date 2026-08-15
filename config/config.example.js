@@ -187,6 +187,12 @@ let config = {
         // "uniform pickup" on Riley and could not place "college visit" at all;
         // it had no way to know Sam is five and Riley is fifteen. `notes` is for
         // the local facts no roster implies -- add to it when a guess goes wrong.
+        //
+        // List everyone, including kids with no school calendar on the board --
+        // a baby can't have events *addressed* to them, but "add Wren's 9-month
+        // checkup" should still land titled with the right name. `grade` takes
+        // anything ("preschool", "baby"); it is context for the parser, not an
+        // enum.
         people: [
           { name: "Riley", school: "Riverside Charter High School",
             grade: "10th grade",
@@ -194,6 +200,12 @@ let config = {
           { name: "Sam", school: "St. Anne's School",
             grade: "kindergarten",
             notes: "wears a school uniform, so uniform pickups/sales are his" },
+          { name: "Theo", school: "Little Oaks Preschool",
+            grade: "preschool",
+            notes: "half-day, mornings only -- anything after noon is not a school event" },
+          { name: "Wren",
+            grade: "baby",
+            notes: "9 months old; pediatrician visits, vaccine appointments and daycare tours are hers" },
           { name: "Jordan", notes: "Alex's spouse; recurring weekday appointments are usually hers" },
           { name: "Alex" }
         ],
