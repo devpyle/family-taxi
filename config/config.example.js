@@ -201,10 +201,24 @@ let config = {
       }
     },
 
-    // MMM-Wallpaper removed 2026-08-05. It only ever filled a 350px tile,
-    // which was not worth the rail space. The module is still installed, so
-    // re-adding is just this block back; CLAUDE.md records which sources
-    // actually work and which are permanently broken.
+    // ---- Photos (optional) ------------------------------------------------
+    // Install with `./setup.sh --with-photos`, then uncomment. SETUP.md's
+    // Photos section is the source guide: `icloud:<token>` (Apple shared
+    // album -- the best family-photo option) and `local:/path` work well,
+    // `bing` works but caps at 8 stock images, and `chromecast`/`firetv`
+    // are DEAD sources that render as a black box -- don't use them. For
+    // Google Photos use MMM-GooglePhotos instead (OAuth setup, see its
+    // README). Note MMM-KitchenBoard owns the full screen -- see SETUP.md
+    // for the layout options that actually look right.
+    //
+    // {
+    //   module: "MMM-Wallpaper",
+    //   position: "fullscreen_below",
+    //   config: {
+    //     source: "icloud:B0abcXYZ",   // or "local:/home/pi/photos"
+    //     slideInterval: 60 * 1000
+    //   }
+    // },
 
   ]
 };

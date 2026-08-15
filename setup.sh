@@ -4,6 +4,7 @@
 #
 #   ./setup.sh                  board only
 #   ./setup.sh --with-voice     also build the voice pipeline's Python venv
+#   ./setup.sh --with-photos    also install MMM-Wallpaper for a photo background
 #   ./setup.sh --with-watchdog  also install the WiFi watchdog (needs sudo)
 #
 # Safe to re-run: it never overwrites an existing config, and copying the
@@ -14,12 +15,13 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MM_DIR="${MM_DIR:-$HOME/MagicMirror}"
 VENV="${VENV:-$HOME/whisper-venv}"
 
-WITH_VOICE=0 WITH_WATCHDOG=0
+WITH_VOICE=0 WITH_WATCHDOG=0 WITH_PHOTOS=0
 for arg in "$@"; do
   case "$arg" in
     --with-voice)    WITH_VOICE=1 ;;
+    --with-photos)   WITH_PHOTOS=1 ;;
     --with-watchdog) WITH_WATCHDOG=1 ;;
-    *) echo "unknown flag: $arg (try --with-voice, --with-watchdog)" >&2; exit 2 ;;
+    *) echo "unknown flag: $arg (try --with-voice, --with-photos, --with-watchdog)" >&2; exit 2 ;;
   esac
 done
 
@@ -99,6 +101,26 @@ if (( WITH_VOICE )); then
   echo "   whole pipeline without writing real calendar events."
 fi
 
+# --- photo background (optional) ------------------------------------------
+
+if (( WITH_PHOTOS )); then
+  say "photos (MMM-Wallpaper)"
+  command -v git >/dev/null || die "git is required for --with-photos"
+  if [[ -d "$MM_DIR/modules/MMM-Wallpaper" ]]; then
+    echo "   MMM-Wallpaper already installed -- leaving it alone."
+  else
+    git clone -q https://github.com/kolbyjack/MMM-Wallpaper "$MM_DIR/modules/MMM-Wallpaper"
+    if [[ -f "$MM_DIR/modules/MMM-Wallpaper/package.json" ]]; then
+      (cd "$MM_DIR/modules/MMM-Wallpaper" && npm install --omit=dev --silent)
+    fi
+    echo "   installed to $MM_DIR/modules/MMM-Wallpaper"
+  fi
+  echo "   now pick a source -- the honest comparison (which sources work,"
+  echo "   which are dead, how to get an iCloud album token, Google Photos'"
+  echo "   OAuth path) is in SETUP.md > Photos, with a block to uncomment"
+  echo "   in config/config.example.js."
+fi
+
 # --- WiFi watchdog (optional, needs sudo) ---------------------------------
 
 if (( WITH_WATCHDOG )); then
@@ -117,8 +139,17 @@ fi
 say "still yours to do"
 left=$(grep -o 'YOUR_[A-Z_]*' "$MM_DIR/config/config.js" | sort -u || true)
 if [[ -n "$left" ]]; then
-  echo "   fill these in $MM_DIR/config/config.js:"
-  echo "$left" | sed 's/^/     - /'
+  echo "   fill these in $MM_DIR/config/config.js -- SETUP.md walks through each:"
+  while read -r p; do
+    case "$p" in
+      YOUR_OPENWEATHERMAP_KEY)            hint="SETUP.md > Weather (needs the One Call 3.0 subscription -- free tier, but easy to miss)" ;;
+      YOUR_MAPBOX_TOKEN)                  hint="SETUP.md > Commute pane (or delete the mapbox block to drop the pane)" ;;
+      YOUR_FAMILY_CALENDAR_ID|YOUR_SECRET) hint="SETUP.md > Calendars (Google's 'Secret address in iCal format')" ;;
+      YOUR_SCHOOL_CALENDAR_ID)            hint="SETUP.md > Calendars (public feeds, ICS files, filtering)" ;;
+      *)                                  hint="see SETUP.md" ;;
+    esac
+    echo "     - $p  ->  $hint"
+  done <<< "$left"
 else
   echo "   config has no placeholders left -- nice."
 fi

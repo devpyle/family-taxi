@@ -104,15 +104,19 @@ repo next to it, then:
 ```
 ./setup.sh                  # board only
 ./setup.sh --with-voice     # also build the voice pipeline's Python venv
+./setup.sh --with-photos    # also install MMM-Wallpaper for a photo background
 ./setup.sh --with-watchdog  # also install the WiFi watchdog (needs sudo)
 ```
 
 It copies the modules in, creates `config.js` from the example **only if you
 don't have one** (re-running never clobbers your edits), and finishes by
-listing exactly which placeholders are still yours to fill in. The example
-config is heavily commented — the comments are the docs. You'll want an
-OpenWeatherMap key, your calendar feeds, and (optionally) a Mapbox token for
-the commute pane.
+listing exactly which placeholders are still yours to fill in, each with a
+pointer into **[SETUP.md](SETUP.md)** — the walkthrough for every blank:
+adding calendars (Google's secret iCal address, public school feeds, any
+`.ics` URL or file, regex filtering), the OpenWeatherMap One Call 3.0
+subscription and its gotchas, the Mapbox commute pane, family photos
+(iCloud shared albums, local folders, Google Photos — and which sources are
+dead), and the voice credentials.
 
 Voice needs two credentials on the Pi (`chmod 600`, paths in the config): a
 Google **service account** with "Make changes to events" on your family
