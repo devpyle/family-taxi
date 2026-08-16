@@ -92,11 +92,24 @@ do_reconnect () {
     sleep 3
     nmcli con up "$con" >/dev/null 2>&1
   else
-    # No active profile at all: ask NetworkManager to bring the device back.
-    log "action=device_reconnect (no active profile)"
-    nmcli device disconnect "$IFACE" >/dev/null 2>&1
-    sleep 2
-    nmcli device connect "$IFACE" >/dev/null 2>&1
+    # No ACTIVE profile. Prefer waking a SAVED wifi profile by name: activating
+    # the bare device marches NM through a need-auth window that can summon a
+    # GUI secrets prompt onto the board (measured 2026-08-16 -- the wall asked
+    # the kitchen for the WiFi password, which was never actually needed). A
+    # named profile with its system-stored psk asks nobody. If your desktop
+    # panel has a network widget, consider removing it too: a kiosk should
+    # have no component capable of drawing a credentials prompt.
+    con=$(nmcli -t -f NAME,TYPE con show 2>/dev/null \
+          | awk -F: '$2 ~ /wireless/ {print $1; exit}')
+    if [[ -n ${con:-} ]]; then
+      log "action=profile_up con=$con (no active profile)"
+      nmcli con up "$con" >/dev/null 2>&1
+    else
+      log "action=device_reconnect (no saved profile either)"
+      nmcli device disconnect "$IFACE" >/dev/null 2>&1
+      sleep 2
+      nmcli device connect "$IFACE" >/dev/null 2>&1
+    fi
   fi
 }
 
